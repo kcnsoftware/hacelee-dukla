@@ -1,0 +1,1414 @@
+html
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Haceleeye</title>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" />
+  <style>
+    :root {
+      --bg: #000000;
+      --fg: #f8fafc;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      background: var(--bg);
+      color: var(--fg);
+      overflow: hidden;
+      font-family: Georgia, 'Times New Roman', serif;
+      user-select: none;
+      -webkit-user-select: none;
+      touch-action: none;
+    }
+
+    #scene {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+      cursor: default;
+    }
+
+    /* Top-right minimalist mode navigation pills (revealed only 10s after entering Mode 3) */
+    .nav-pills {
+      position: fixed;
+      top: clamp(12px, 2.4vh, 22px);
+      right: clamp(12px, 2.4vw, 24px);
+      display: flex;
+      gap: 6px;
+      z-index: 30;
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+      transform: translateY(-4px);
+      transition: opacity 0.45s ease, transform 0.45s ease, visibility 0.45s ease;
+    }
+
+    .nav-pills.revealed {
+      opacity: 1;
+      visibility: visible;
+      pointer-events: auto;
+      transform: translateY(0);
+    }
+
+    .pill {
+      appearance: none;
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      background: rgba(8, 10, 16, 0.78);
+      color: #e2e8f0;
+      font-family: Georgia, 'Times New Roman', serif;
+      font-weight: 700;
+      font-size: 12px;
+      line-height: 1;
+      padding: 8px 11px;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: transform 0.15s ease, border-color 0.15s ease, background 0.15s ease, color 0.15s ease;
+    }
+
+    .pill:hover {
+      border-color: rgba(255, 255, 255, 0.65);
+      transform: translateY(-1px);
+    }
+
+    .pill.active {
+      background: rgba(255, 255, 255, 0.18);
+      border-color: #ffffff;
+      color: #ffffff;
+      box-shadow: 0 0 14px rgba(255, 255, 255, 0.22);
+    }
+
+    /* Cursor hover label */
+    .hover-label {
+      position: fixed;
+      padding: 5px 11px;
+      border-radius: 999px;
+      background: rgba(6, 8, 14, 0.9);
+      border: 1px solid rgba(255, 255, 255, 0.28);
+      color: #f8fafc;
+      font-family: Georgia, 'Times New Roman', serif;
+      font-weight: 700;
+      font-size: 11px;
+      letter-spacing: 0.04em;
+      white-space: nowrap;
+      pointer-events: none;
+      z-index: 25;
+      opacity: 0;
+      transform: translate(-50%, -150%);
+      transition: opacity 0.12s ease;
+    }
+
+    .hover-label.visible {
+      opacity: 1;
+    }
+
+    /* Subtle entry click hint below the heart in Mode 0 */
+    .click-hint {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: clamp(114px, 19.5vh, 198px);
+      display: flex;
+      justify-content: center;
+      padding: 0 16px;
+      pointer-events: none;
+      z-index: 26;
+      opacity: 0;
+      visibility: hidden;
+      transform: translateY(4px);
+      transition: opacity 0.35s ease, transform 0.35s ease, visibility 0.35s ease;
+    }
+
+    .click-hint.visible {
+      opacity: 1;
+      visibility: visible;
+      transform: translateY(0);
+    }
+
+    .click-hint-text {
+      font-family: Georgia, 'Times New Roman', serif;
+      font-style: italic;
+      font-weight: 700;
+      font-size: clamp(12px, 2.2vw, 17px);
+      letter-spacing: 0.14em;
+      text-transform: lowercase;
+      color: #ffe4e6;
+      text-shadow:
+        0 0 10px rgba(244, 63, 94, 0.55),
+        0 2px 10px rgba(0, 0, 0, 0.9);
+      animation: clickHintPulse 2.4s ease-in-out infinite;
+    }
+
+    @keyframes clickHintPulse {
+      0%, 100% {
+        opacity: 0.45;
+        transform: translateY(0);
+      }
+      50% {
+        opacity: 0.98;
+        transform: translateY(-2px);
+      }
+    }
+
+    /* Bottom centered serif dedication (borderless, no box/frame) */
+    .dedication-wrap {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: clamp(46px, 8.6vh, 98px);
+      display: flex;
+      justify-content: center;
+      padding: 0 clamp(10px, 3vw, 24px);
+      pointer-events: none;
+      background: none;
+      border: 0;
+      outline: 0;
+      box-shadow: none;
+      transform: translate3d(0, 0, 0) scale(1);
+      transition: transform 0.48s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.25s ease;
+      z-index: 999;
+    }
+
+    .dedication-wrap.locket-hidden {
+      display: none;
+      opacity: 0;
+      visibility: hidden;
+    }
+
+    .dedication {
+      font-family: Georgia, 'Times New Roman', serif;
+      font-style: italic;
+      font-weight: 700;
+      font-size: clamp(13px, 3.1vw, 26px);
+      line-height: 1.24;
+      letter-spacing: clamp(0.01em, 0.22vw, 0.03em);
+      color: #fff1f2;
+      background: none;
+      border: 0;
+      outline: 0;
+      box-shadow: none;
+      max-width: min(94vw, 680px);
+      text-align: center;
+      white-space: normal;
+      overflow: hidden;
+      opacity: 1;
+      visibility: visible;
+      transition: color 0.35s ease, text-shadow 0.35s ease, filter 0.35s ease;
+      text-shadow:
+        0 0 10px rgba(251, 113, 133, 0.55),
+        0 0 26px rgba(244, 63, 94, 0.35);
+    }
+
+    .dedication-line {
+      display: block;
+      white-space: nowrap;
+    }
+
+    .dedication-wrap.locket-centered .dedication {
+      color: #ffffff;
+      filter: contrast(1.14);
+      text-shadow:
+        0 0 12px rgba(226, 232, 240, 0.82),
+        0 0 24px rgba(148, 163, 184, 0.72),
+        0 2px 14px rgba(0, 0, 0, 0.94);
+    }
+
+    @media (max-width: 480px) {
+      .dedication-wrap {
+        bottom: clamp(38px, 7.6vh, 76px);
+      }
+
+      .dedication {
+        font-size: clamp(12px, 3.8vw, 17px);
+        letter-spacing: 0;
+      }
+    }
+  </style>
+</head>
+<body>
+  <canvas id="scene" aria-label="Etkileşimli 3D ASCII Kalp"></canvas>
+
+  <nav class="nav-pills" aria-label="Mod Seçimi">
+    <button class="pill active" data-mode="0" type="button">[Kalp]</button>
+    <button class="pill" data-mode="1" type="button">[1]</button>
+    <button class="pill" data-mode="2" type="button">[2]</button>
+    <button class="pill" data-mode="3" type="button">[3]</button>
+  </nav>
+
+  <div id="hoverLabel" class="hover-label"></div>
+
+  <div id="clickHint" class="click-hint" aria-hidden="true">
+    <span class="click-hint-text">tıkla</span>
+  </div>
+
+  <div class="dedication-wrap">
+    <div class="dedication">
+      <span class="dedication-line">herkes yeni yıla</span>
+      <span class="dedication-line">sen yıllarıma hacelee</span>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      // Safe DOM lookups
+      const canvas = document.getElementById('scene');
+      const ctx = canvas && typeof canvas.getContext === 'function'
+        ? canvas.getContext('2d', { alpha: false })
+        : null;
+      const hoverLabel = document.getElementById('hoverLabel');
+      const clickHint = document.getElementById('clickHint');
+      const dedicationWrap = document.querySelector('.dedication-wrap');
+      const dedicationEl = document.querySelector('.dedication');
+      const pills = Array.from(document.querySelectorAll('.pill'));
+      const navPillsEl = document.querySelector('.nav-pills');
+
+      // Core viewport & loop state
+      let width = Math.max(1, window.innerWidth || document.documentElement.clientWidth || 800);
+      let height = Math.max(1, window.innerHeight || document.documentElement.clientHeight || 600);
+      let dpr = 1;
+      let lastTime = performance.now();
+      let rafId = null;
+
+      // 0: Main Heart, 1: Wave, 2: Locket, 3: 3D Tulip
+      let mode = 0;
+      let hoveredQuadrant = 0;
+      let mode3RevealTimerId = null;
+      let suppressNextClick = false;
+
+      const QUADRANT_LABELS = {
+        1: '1 · Dalga',
+        2: '2 · Kolye',
+        3: '3 · 3D Çiçek'
+      };
+
+      const ASCII_RAMP = ['#', '%', '=', '+', '*', '-', ':', '.', '@', '0'];
+
+      const PIXEL_FONT_5X7 = {
+        h: ['10001', '10001', '11111', '10001', '10001', '10001', '10001'],
+        a: ['01110', '10001', '10001', '11111', '10001', '10001', '10001'],
+        c: ['01111', '10000', '10000', '10000', '10000', '10000', '01111'],
+        e: ['11111', '10000', '10000', '11110', '10000', '10000', '11111'],
+        l: ['10000', '10000', '10000', '10000', '10000', '10000', '11111']
+      };
+
+      const DIGIT_MAPS = {
+        1: ['00100', '01100', '00100', '00100', '01110'],
+        2: ['01110', '10001', '00110', '01000', '11111'],
+        3: ['11110', '00001', '01110', '00001', '11110']
+      };
+
+      const LOVE_PHRASES = [
+        'I LOVE YOU HACELE',
+        'SENİ SEVİYORUM HACELE',
+        'JE T\'AIME HACELE',
+        'TE AMO HACELE',
+        'TI AMO HACELE',
+        'ICH LIEBE DICH HACELE',
+        'EU TE AMO HACELE',
+        '사랑해 HACELE',
+        '愛してる HACELE',
+        'أحبك HACELE',
+        'Я ТЕБЯ ЛЮБЛЮ HACELE'
+      ];
+
+      const FLOWER_PHRASES = [
+        'I LOVE YOU · HACELEE',
+        'SENİ SEVİYORUM · HACELEE',
+        'JE T\'AIME · HACELEE',
+        'TE AMO · HACELEE',
+        'TI AMO · HACELEE',
+        'ICH LIEBE DICH · HACELEE',
+        'EU TE AMO · HACELEE',
+        '사랑해 · HACELEE',
+        '愛してる · HACELEE',
+        'أحبك · HACELEE',
+        'Я ТЕБЯ ЛЮБЛЮ · HACELEE',
+        'TE IUBESC · HACELEE'
+      ];
+
+      const WAVE_BANDS = [
+        ['#38bdf8', '#7dd3fc', '#bae6fd', '#f472b6'],
+        ['#c084fc', '#e879f9', '#f0abfc', '#67e8f9'],
+        ['#34d399', '#6ee7b7', '#a7f3d0', '#fde047'],
+        ['#fb7185', '#fda4af', '#fef08a', '#fb923c']
+      ];
+
+      const pointer = {
+        x: width * 0.5,
+        y: height * 0.44,
+        lastX: width * 0.5,
+        lastY: height * 0.44,
+        down: false,
+        dragging: false,
+        downAt: 0
+      };
+
+      const ripples = [];
+
+      const stars = Array.from({ length: 72 }, (_, i) => ({
+        x: ((i * 73 + 19) % 100) / 100,
+        y: ((i * 41 + 7) % 100) / 100,
+        r: 0.6 + (i % 4) * 0.35,
+        speed: 1.1 + (i % 5) * 0.45,
+        phase: i * 0.7
+      }));
+
+      const sparkles = Array.from({ length: 18 }, (_, i) => ({
+        angle: (i / 18) * Math.PI * 2,
+        speed: (i % 2 === 0 ? 1 : -1) * (0.45 + (i % 4) * 0.14),
+        rx: 0.34 + (i % 3) * 0.09,
+        ry: 0.24 + (i % 4) * 0.07,
+        glyph: i % 3 === 0 ? '✦' : i % 3 === 1 ? '✧' : '·',
+        color: i % 3 === 0 ? '#f1f5f9' : i % 3 === 1 ? '#cbd5e1' : '#94a3b8'
+      }));
+
+      // Mode 2 locket state
+      let locketZoom = 1;
+      let locketOpen = 0;
+      let locketTargetOpen = 1;
+      let locketDelay = 0.35;
+      let locketSwing = 0;
+      let locketSwingVel = 0;
+
+      // Mode 3 upright 3D ASCII tulip state
+      let flowerYaw = 0;
+      let flowerPitch = -0.10;
+      let flowerParallaxX = 0;
+      let flowerParallaxY = 0;
+      const flowerNodes = [];
+
+      /**
+       * Resets the borderless two-line dedication back to its bottom centered position.
+       */
+      function resetDedicationToBottom() {
+        if (!dedicationWrap || !dedicationEl) return;
+        dedicationWrap.classList.remove('locket-hidden', 'locket-centered');
+        dedicationWrap.style.transform = 'translate3d(0, 0, 0) scale(1)';
+        dedicationEl.style.maxWidth = '';
+        dedicationEl.style.fontSize = '';
+      }
+
+      /**
+       * Builds the 3D ASCII tulip point cloud (petals, stamen, stem, leaves).
+       */
+      function buildTulip() {
+        if (flowerNodes.length > 0) return;
+        const petalCount = 6;
+        const stepsY = 18;
+        const stepsArc = 11;
+
+        for (let p = 0; p < petalCount; p++) {
+          const baseAngle = (p / petalCount) * Math.PI * 2 + (p % 2 === 0 ? 0.04 : -0.04);
+          const isOuter = p % 2 === 0;
+          const cupRadius = isOuter ? 0.44 : 0.35;
+          const cupHeight = isOuter ? 0.76 : 0.68;
+
+          for (let iy = 0; iy <= stepsY; iy++) {
+            const v = iy / stepsY;
+            const profile = Math.sin(v * Math.PI * 0.86 + 0.14);
+            const tipPinch = v > 0.72 ? 1 - Math.pow((v - 0.72) / 0.28, 1.5) * 0.58 : 1;
+            const r = (0.08 + cupRadius * profile) * tipPinch;
+            const y = -0.12 - v * cupHeight;
+
+            for (let ia = 0; ia <= stepsArc; ia++) {
+              const u = (ia / stepsArc) * 2 - 1;
+              const ang = baseAngle + u * (isOuter ? 0.52 : 0.44) * (1 - v * 0.22);
+              const archZ = (1 - u * u) * (isOuter ? 0.11 : 0.08) * Math.sin(v * Math.PI);
+              const x = Math.cos(ang) * (r + archZ);
+              const z = Math.sin(ang) * (r + archZ);
+
+              const phrase = FLOWER_PHRASES[(p * 2 + iy) % FLOWER_PHRASES.length];
+              const ch = phrase[(ia + iy) % phrase.length];
+
+              let color = '#fb7185';
+              if (v > 0.82 || Math.abs(u) > 0.82) color = '#ffe4e6';
+              else if (v > 0.45) color = isOuter ? '#f43f5e' : '#fb7185';
+              else color = '#be123c';
+
+              flowerNodes.push({
+                x, y, z, ch, color,
+                size: 9.8 + (1 - Math.abs(u)) * 2.4
+              });
+            }
+          }
+        }
+
+        // Golden center stamen
+        for (let k = 0; k < 28; k++) {
+          const ang = (k / 28) * Math.PI * 2;
+          const h = (k % 5) / 4;
+          flowerNodes.push({
+            x: Math.cos(ang) * 0.085,
+            y: -0.26 - h * 0.34,
+            z: Math.sin(ang) * 0.085,
+            ch: k % 2 === 0 ? '*' : '+',
+            color: k % 3 === 0 ? '#fef08a' : '#fbbf24',
+            size: 10.6
+          });
+        }
+
+        // Stem
+        for (let st = 0; st < 28; st++) {
+          const prog = st / 27;
+          flowerNodes.push({
+            x: Math.sin(prog * 1.4) * 0.025,
+            y: -0.10 + prog * 0.96,
+            z: Math.cos(prog * 1.4) * 0.02,
+            ch: st % 2 === 0 ? '|' : ':',
+            color: st % 3 === 0 ? '#6ee7b7' : '#10b981',
+            size: 10.8
+          });
+        }
+
+        // Leaves
+        const leaves = [
+          { side: -1, yStart: 0.76, bend: -0.34 },
+          { side: 1, yStart: 0.64, bend: 0.34 }
+        ];
+        for (let l = 0; l < leaves.length; l++) {
+          const lf = leaves[l];
+          for (let s = 0; s <= 15; s++) {
+            const tLeaf = s / 15;
+            const env = Math.sin(tLeaf * Math.PI);
+            const lx = lf.side * (0.04 + Math.pow(tLeaf, 1.15) * 0.44);
+            const ly = lf.yStart - tLeaf * 0.68 + Math.sin(tLeaf * Math.PI) * 0.06;
+            const lz = env * lf.bend * 0.35;
+
+            flowerNodes.push({
+              x: lx, y: ly, z: lz,
+              ch: s % 3 === 0 ? (lf.side < 0 ? '/' : '\\') : (env > 0.65 ? '#' : '+'),
+              color: env > 0.72 ? '#a7f3d0' : '#059669',
+              size: 9.6 + env * 2.2
+            });
+          }
+        }
+      }
+
+      /**
+       * Safely resizes canvas and clamps DPR to prevent black screens or blur.
+       */
+      function resize() {
+        try {
+          if (!canvas || !ctx) return;
+          dpr = Math.min(Math.max(window.devicePixelRatio || 1, 1), 2);
+          width = Math.max(1, window.innerWidth || document.documentElement.clientWidth || 800);
+          height = Math.max(1, window.innerHeight || document.documentElement.clientHeight || 600);
+          canvas.width = Math.max(1, Math.floor(width * dpr));
+          canvas.height = Math.max(1, Math.floor(height * dpr));
+          ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        } catch (_) {
+          // Keep safe fallback dimensions
+        }
+      }
+
+      function heartEq(nx, ny) {
+        const a = nx * nx + ny * ny - 1;
+        return a * a * a - nx * nx * ny * ny * ny;
+      }
+
+      function getHeartBox() {
+        const cx = width * 0.5;
+        const cy = height * 0.44;
+        const scale = Math.max(60, Math.min(width * 0.54, height * 0.56));
+        const spanW = Math.min(width * 0.95, scale * 2.34);
+        const spanH = Math.min(height * 0.74, scale * 2.02);
+        return { cx, cy, scale, spanW, spanH };
+      }
+
+      function hitTestQuadrant(x, y) {
+        if (mode !== 0) return 0;
+        const { cx, cy, spanW, spanH } = getHeartBox();
+        const nx = ((x - cx) / (spanW * 0.5)) * 1.32;
+        const ny = ((cy - y) / (spanH * 0.5)) * 1.24;
+        if (heartEq(nx, ny) > 0.02) return 0;
+        if (ny > 0.04) return nx < 0 ? 1 : 2;
+        return 3;
+      }
+
+      function getDigitMask(r, c, centerR, centerC, digit, scaleFactor) {
+        const map = DIGIT_MAPS[digit];
+        if (!map) return 0;
+        const h = map.length;
+        const w = map[0].length;
+        const dr = Math.round((r - centerR) / scaleFactor + (h - 1) * 0.5);
+        const dc = Math.round((c - centerC) / scaleFactor + (w - 1) * 0.5);
+        if (dr >= 0 && dr < h && dc >= 0 && dc < w && map[dr][dc] === '1') return 2;
+
+        for (let nr = -1; nr <= 1; nr++) {
+          for (let nc = -1; nc <= 1; nc++) {
+            const rr = Math.round((r + nr - centerR) / scaleFactor + (h - 1) * 0.5);
+            const cc = Math.round((c + nc - centerC) / scaleFactor + (w - 1) * 0.5);
+            if (rr >= 0 && rr < h && cc >= 0 && cc < w && map[rr][cc] === '1') return 1;
+          }
+        }
+        return 0;
+      }
+
+      /**
+       * Renders 8-bit 5x7 bitmap engraving text (e.g. 'hacelee') with safe scaling
+       * and silver glow for Mode 2.
+       */
+      function drawPixelBitmapText(text, centerX, centerY, pixelSize, gapCols, auraPulse, t, maxWidth) {
+        if (!ctx || !text) return;
+        try {
+          const chars = String(text).toLowerCase().split('');
+          const glyphW = 5;
+          const glyphH = 7;
+          const spacing = Number.isFinite(gapCols) ? gapCols : 1.2;
+          const rawUnitsW = chars.length * glyphW + Math.max(0, chars.length - 1) * spacing;
+          let px = Math.max(1.6, Number.isFinite(pixelSize) ? pixelSize : 3.2);
+          if (Number.isFinite(maxWidth) && maxWidth > 0 && rawUnitsW * px > maxWidth) {
+            px = Math.max(1.2, maxWidth / rawUnitsW);
+          }
+
+          const totalW = rawUnitsW * px;
+          const totalH = glyphH * px;
+          let cursorX = centerX - totalW * 0.5;
+          const startY = centerY - totalH * 0.5;
+
+          ctx.save();
+          const pulse = Number.isFinite(auraPulse) ? auraPulse : 1;
+          ctx.shadowColor = 'rgba(226, 232, 240, 0.85)';
+          ctx.shadowBlur = Math.max(6, 12 * pulse);
+
+          for (let i = 0; i < chars.length; i++) {
+            const ch = chars[i];
+            const glyph = PIXEL_FONT_5X7[ch];
+            if (glyph) {
+              for (let r = 0; r < glyph.length; r++) {
+                const rowStr = glyph[r];
+                for (let c = 0; c < rowStr.length; c++) {
+                  if (rowStr[c] === '1') {
+                    const bx = cursorX + c * px;
+                    const by = startY + r * px;
+                    const shimmer = 0.5 + 0.5 * Math.sin(t * 4.5 + i * 0.65 + r * 0.4);
+                    ctx.fillStyle = shimmer > 0.72 ? '#ffffff' : '#e2e8f0';
+                    ctx.fillRect(bx, by, Math.max(1, px - 0.35), Math.max(1, px - 0.35));
+                  }
+                }
+              }
+            } else {
+              ctx.fillStyle = '#cbd5e1';
+              ctx.font = `700 ${Math.max(10, Math.round(px * 4))}px "Press Start 2P", Georgia, serif`;
+              ctx.textAlign = 'center';
+              ctx.textBaseline = 'middle';
+              ctx.fillText(ch, cursorX + glyphW * px * 0.5, centerY);
+            }
+            cursorX += (glyphW + spacing) * px;
+          }
+          ctx.restore();
+        } catch (_) {
+          // Safe fallback if bitmap engraving encounters an error
+        }
+      }
+
+      function setMode(nextMode) {
+        mode = (nextMode >= 0 && nextMode <= 3) ? nextMode : 0;
+        hoveredQuadrant = 0;
+        if (hoverLabel) hoverLabel.classList.remove('visible');
+        if (clickHint) clickHint.classList.toggle('visible', mode === 0);
+
+        // Clear any pending reveal timer whenever entering or leaving Mode 3
+        if (mode3RevealTimerId !== null) {
+          clearTimeout(mode3RevealTimerId);
+          mode3RevealTimerId = null;
+        }
+        if (navPillsEl) {
+          navPillsEl.classList.remove('revealed');
+        }
+        if (mode === 3) {
+          const enteredMode = mode;
+          mode3RevealTimerId = window.setTimeout(() => {
+            mode3RevealTimerId = null;
+            if (mode === enteredMode && navPillsEl) {
+              navPillsEl.classList.add('revealed');
+            }
+          }, 10000);
+        }
+
+        resetDedicationToBottom();
+        if (mode === 2 && dedicationWrap) {
+          dedicationWrap.classList.add('locket-centered');
+        }
+
+        for (let i = 0; i < pills.length; i++) {
+          const pMode = Number(pills[i].dataset.mode);
+          pills[i].classList.toggle('active', pMode === mode);
+        }
+
+        if (canvas) {
+          canvas.style.cursor = mode === 3 ? 'grab' : mode === 0 ? 'default' : 'pointer';
+        }
+
+        if (mode === 2) {
+          locketZoom = 0.85;
+          locketOpen = 0;
+          locketTargetOpen = 1;
+          locketDelay = 0.35;
+          locketSwing = 0.05;
+          locketSwingVel = -0.01;
+        }
+
+        ripples.push({
+          x: width * 0.5,
+          y: height * 0.44,
+          r: 12,
+          maxR: Math.min(width, height) * 0.46,
+          alpha: 0.72,
+          color: mode === 1 ? '#38bdf8' : mode === 2 ? '#e2e8f0' : mode === 3 ? '#34d399' : '#fb7185'
+        });
+      }
+
+      function drawStars(t) {
+        if (!ctx) return;
+        ctx.save();
+        for (let i = 0; i < stars.length; i++) {
+          const s = stars[i];
+          const tw = 0.35 + 0.65 * Math.sin(t * s.speed + s.phase);
+          ctx.globalAlpha = tw * 0.7;
+          ctx.fillStyle = '#ffffff';
+          ctx.beginPath();
+          ctx.arc(s.x * width, s.y * height, s.r, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.restore();
+      }
+
+      function drawSideReflections(t) {
+        if (!ctx) return;
+        const { cx, cy, spanW, spanH } = getHeartBox();
+        const rows = 22;
+        ctx.save();
+        ctx.font = '700 10px Georgia, "Times New Roman", serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        for (let r = 0; r < rows; r++) {
+          const p = r / (rows - 1);
+          const y = cy - spanH * 0.4 + p * spanH * 0.86;
+          const spread = 10 + p * 38;
+          const ch = ASCII_RAMP[(r + Math.floor(t * 4)) % ASCII_RAMP.length];
+          ctx.globalAlpha = (1 - p * 0.75) * 0.24;
+          ctx.fillStyle = r % 3 === 0 ? '#38bdf8' : '#f97316';
+          ctx.fillText(ch, cx - spanW * 0.51 - spread, y);
+          ctx.fillText(ch, cx + spanW * 0.51 + spread, y);
+        }
+        ctx.restore();
+      }
+
+      function drawRipples() {
+        if (!ctx) return;
+        for (let i = ripples.length - 1; i >= 0; i--) {
+          const rp = ripples[i];
+          rp.r += 7.5;
+          rp.alpha *= 0.94;
+          if (rp.alpha < 0.02 || rp.r > rp.maxR) {
+            ripples.splice(i, 1);
+            continue;
+          }
+          ctx.save();
+          ctx.beginPath();
+          ctx.arc(rp.x, rp.y, rp.r, 0, Math.PI * 2);
+          ctx.strokeStyle = rp.color;
+          ctx.globalAlpha = rp.alpha;
+          ctx.lineWidth = 2;
+          ctx.stroke();
+          ctx.restore();
+        }
+      }
+
+      /**
+       * Mode 0: Vibrant red/crimson ASCII Heart with bright highlight edge,
+       * interior cabin 'H' cells, and an organic curved central 'H'.
+       */
+      function drawMainHeart(cx, cy, t, pulse) {
+        if (!ctx) return;
+        try {
+          const { spanW, spanH } = getHeartBox();
+          const isMobile = width < 640;
+          const cols = isMobile ? 62 : 102;
+          const rows = isMobile ? 32 : 46;
+          const cellW = spanW / cols;
+          const cellH = spanH / rows;
+          const fontSize = Math.max(8.5, Math.min(15.5, Math.min(cellW * 1.42, cellH * 1.02)));
+          const digitScale = isMobile ? 0.62 : 0.76;
+
+          const digitSpecs = {
+            1: { r: rows * 0.34, c: cols * 0.30, glow: '#fda4af' },
+            2: { r: rows * 0.34, c: cols * 0.70, glow: '#fecdd3' },
+            3: { r: rows * 0.69, c: cols * 0.50, glow: '#fda4af' }
+          };
+
+          ctx.save();
+          ctx.font = `700 ${fontSize.toFixed(1)}px Georgia, 'Times New Roman', serif`;
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+
+          for (let r = 0; r < rows; r++) {
+            const ny = ((rows * 0.5 - r) / (rows * 0.5)) * 1.24;
+            for (let c = 0; c < cols; c++) {
+              const nx = ((c - cols * 0.5) / (cols * 0.5)) * 1.32 / pulse;
+              const eq = heartEq(nx, ny);
+              if (eq > 0.02) continue;
+
+              const isBorder = eq > -0.22;
+              const isHorizGap = !isBorder && Math.abs(ny - 0.04) < 0.065;
+              const isVertGap = !isBorder && ny >= 0.04 && Math.abs(nx) < 0.065;
+              if (isHorizGap || isVertGap) continue;
+
+              const px = cx + (c - cols * 0.5 + 0.5) * cellW;
+              const py = cy + (r - rows * 0.5 + 0.5) * cellH;
+
+              let quadrant = 0;
+              let color = '#e11d48';
+              let alpha = 0.92;
+
+              if (isBorder) {
+                color = Math.sin(r * 0.8 + c * 0.35 + t * 2.4) > 0.38 ? '#fda4af' : '#f43f5e';
+                alpha = 0.98;
+              } else if (ny > 0.04) {
+                if (nx < 0) {
+                  quadrant = 1;
+                  const hi = eq > -0.33 || (Math.abs(nx + 0.45) < 0.065 && Math.abs(ny - 0.42) < 0.15);
+                  color = hi ? '#fecdd3' : (Math.sin(r * 0.55 + c * 0.3) > 0.15 ? '#ef4444' : '#be123c');
+                  alpha = hoveredQuadrant === 1 ? 1 : hoveredQuadrant > 0 ? 0.42 : 0.92;
+                } else {
+                  quadrant = 2;
+                  const hi = eq > -0.32 || (Math.abs(nx - 0.48) < 0.065 && Math.abs(ny - 0.38) < 0.14);
+                  color = hi ? '#ffe4e6' : (Math.sin(r * 0.5 - c * 0.35) > 0.15 ? '#f43f5e' : '#9f1239');
+                  alpha = hoveredQuadrant === 2 ? 1 : hoveredQuadrant > 0 ? 0.42 : 0.92;
+                }
+              } else {
+                quadrant = 3;
+                const hi = (Math.abs(nx) < 0.085 && ny > -0.78) || eq > -0.31;
+                color = hi ? '#fda4af' : (Math.sin(r * 0.65 + c * 0.22) > 0.15 ? '#dc2626' : '#881337');
+                alpha = hoveredQuadrant === 3 ? 1 : hoveredQuadrant > 0 ? 0.42 : 0.92;
+              }
+
+              if (quadrant > 0) {
+                const spec = digitSpecs[quadrant];
+                const mask = getDigitMask(r, c, spec.r, spec.c, quadrant, digitScale);
+                if (mask === 1) continue;
+                if (mask === 2) {
+                  ctx.save();
+                  ctx.globalAlpha = 1;
+                  ctx.fillStyle = '#ffffff';
+                  ctx.shadowColor = spec.glow;
+                  ctx.shadowBlur = 12;
+                  ctx.fillText(String(quadrant), px, py);
+                  ctx.restore();
+                  continue;
+                }
+              }
+
+              const ch = isBorder
+                ? ASCII_RAMP[(r * 7 + c * 3 + Math.floor(t * 2)) % ASCII_RAMP.length]
+                : 'H';
+              ctx.globalAlpha = alpha;
+              ctx.fillStyle = color;
+              ctx.fillText(ch, px, py);
+            }
+          }
+
+          // Organic, heart-proportioned 'H' blended into the crimson gradient and glow
+          const centerPulse = 0.86 + 0.14 * Math.sin(t * 3.4);
+          const hCenterY = cy - spanH * 0.035;
+          const hHeight = Math.max(30, Math.min(68, Math.min(spanW, spanH) * 0.145));
+          const hSpread = hHeight * 0.42;
+          const strokeW = Math.max(3.6, Math.min(8.5, hHeight * 0.135));
+          const curveFlare = hHeight * 0.16;
+
+          ctx.save();
+          ctx.lineCap = 'round';
+          ctx.lineJoin = 'round';
+
+          const auraGrad = ctx.createRadialGradient(cx, hCenterY, strokeW * 0.4, cx, hCenterY, hHeight * 0.88);
+          auraGrad.addColorStop(0, `rgba(255, 228, 230, ${0.26 * centerPulse})`);
+          auraGrad.addColorStop(0.5, `rgba(244, 63, 94, ${0.18 * centerPulse})`);
+          auraGrad.addColorStop(1, 'rgba(136, 19, 55, 0)');
+          ctx.fillStyle = auraGrad;
+          ctx.beginPath();
+          ctx.ellipse(cx, hCenterY, hSpread * 1.65, hHeight * 0.72, 0, 0, Math.PI * 2);
+          ctx.fill();
+
+          // Crisp 8-bit 5x7 pixel bitmap 'H' snapped to a pixel grid with dark outline
+          const glyphH = PIXEL_FONT_5X7.h;
+          const px8 = Math.max(4, Math.round(Math.min(9.5, hHeight / 7.5)));
+          const totalGW = glyphH[0].length * px8;
+          const totalGH = glyphH.length * px8;
+          const startGX = Math.round(cx - totalGW * 0.5);
+          const startGY = Math.round(hCenterY - totalGH * 0.5);
+
+          ctx.shadowColor = 'rgba(244, 63, 94, 0.72)';
+          ctx.shadowBlur = 14 * centerPulse;
+
+          for (let gr = 0; gr < glyphH.length; gr++) {
+            const rowStr = glyphH[gr];
+            for (let gc = 0; gc < rowStr.length; gc++) {
+              if (rowStr[gc] !== '1') continue;
+              const bx = startGX + gc * px8;
+              const by = startGY + gr * px8;
+
+              // Dark pixel outline for crisp legibility over the heart cabin
+              ctx.save();
+              ctx.shadowBlur = 0;
+              ctx.fillStyle = 'rgba(15, 4, 8, 0.92)';
+              ctx.fillRect(bx - 1.5, by - 1.5, px8 + 3, px8 + 3);
+              ctx.restore();
+
+              // Crimson-to-rose-silver 8-bit cell
+              const shimmer = 0.5 + 0.5 * Math.sin(t * 4.2 + gr * 0.55 + gc * 0.4);
+              ctx.fillStyle = gr === 3 || shimmer > 0.76 ? '#fff1f2' : gr < 3 ? '#fda4af' : '#f43f5e';
+              ctx.fillRect(bx, by, Math.max(2, px8 - 0.5), Math.max(2, px8 - 0.5));
+            }
+          }
+
+          ctx.restore();
+          ctx.restore();
+        } catch (_) {
+          ctx.restore();
+        }
+      }
+
+      /**
+       * Mode 1: Multilingual ASCII Heart Wave.
+       */
+      function drawMode1HeartWave(cx, cy, t, pulse) {
+        if (!ctx) return;
+        try {
+          const { spanW, spanH } = getHeartBox();
+          const cols = width < 640 ? 56 : 92;
+          const rows = width < 640 ? 30 : 42;
+          const cellW = spanW / cols;
+          const cellH = spanH / rows;
+          const fontSize = Math.max(8, Math.min(14.5, Math.min(cellW * 1.36, cellH * 0.96)));
+
+          ctx.save();
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+
+          const rowStreams = [];
+          for (let r = 0; r < rows; r++) {
+            const phrase = LOVE_PHRASES[(r + Math.floor(t * 0.35)) % LOVE_PHRASES.length];
+            rowStreams.push((phrase + ' · ').repeat(6));
+          }
+
+          const whisperCount = width < 640 ? 6 : 12;
+          ctx.font = `italic 700 ${Math.max(10, Math.min(13.5, width * 0.013)).toFixed(1)}px Georgia, 'Times New Roman', serif`;
+          for (let w = 0; w < whisperCount; w++) {
+            const ang = (w / whisperCount) * Math.PI * 2 + t * 0.14;
+            const rx = spanW * 0.56 + Math.sin(t * 1.2 + w) * 14;
+            const ry = spanH * 0.54 + Math.cos(t * 1.1 + w) * 10;
+            const wx = cx + Math.cos(ang) * rx;
+            const wy = cy + Math.sin(ang) * ry * 0.85;
+            const phrase = LOVE_PHRASES[w % LOVE_PHRASES.length];
+            ctx.globalAlpha = 0.16 + 0.12 * Math.sin(t * 2.1 + w * 1.4);
+            ctx.fillStyle = w % 2 === 0 ? '#fda4af' : '#bae6fd';
+            ctx.fillText(phrase, wx, wy);
+          }
+
+          ctx.font = `700 ${fontSize.toFixed(1)}px Georgia, 'Times New Roman', serif`;
+          for (let r = 0; r < rows; r++) {
+            const ny = ((rows * 0.5 - r) / (rows * 0.5)) * 1.24;
+            const band = WAVE_BANDS[r % WAVE_BANDS.length];
+            const stream = rowStreams[r];
+            const dir = r % 2 === 0 ? 1 : -1;
+            const scrollOffset = Math.floor(t * (9 + (r % 4) * 2.2) * dir);
+
+            for (let c = 0; c < cols; c++) {
+              const nx = ((c - cols * 0.5) / (cols * 0.5)) * 1.32 / pulse;
+              const eq = heartEq(nx, ny);
+              if (eq > 0.02) continue;
+
+              const px = cx + (c - cols * 0.5 + 0.5) * cellW;
+              const py = cy + (r - rows * 0.5 + 0.5) * cellH;
+              const dist = Math.hypot(px - pointer.x, py - pointer.y);
+              const rippleWave = Math.sin(dist * 0.055 - t * 7.2);
+              const bandWave = Math.sin(c * 0.18 - t * 4.4 + r * 0.35);
+
+              const charIdx = (((c + scrollOffset) % stream.length) + stream.length) % stream.length;
+              const rawCh = stream[charIdx];
+              const isBorder = eq > -0.2;
+              const ch = isBorder && rawCh === ' ' ? '#' : rawCh;
+
+              const colorIdx = Math.abs(Math.floor(c * 0.25 + r + t * 2.5)) % band.length;
+              const isHaceleAccent = stream.slice(charIdx, charIdx + 6).toUpperCase().includes('HACELE');
+
+              ctx.globalAlpha = isBorder
+                ? 0.92
+                : Math.max(0.32, Math.min(1, 0.54 + 0.44 * Math.max(0, (rippleWave + bandWave) * 0.5)));
+              ctx.fillStyle = isBorder
+                ? '#fb7185'
+                : isHaceleAccent
+                  ? '#fef08a'
+                  : band[colorIdx];
+              ctx.fillText(ch, px, py + rippleWave * 2.4);
+            }
+          }
+          ctx.restore();
+        } catch (_) {
+          ctx.restore();
+        }
+      }
+
+      /**
+       * Mode 2: Opening silver/platinum/steel locket with chain, bail, hinge accents,
+       * chamber glow, framed contrast plate, 8-bit 'hacelee' engraving & centered dedication.
+       */
+      function drawMode2Locket(cx, cy, scale, t, pulse, dt) {
+        if (!ctx) return;
+        try {
+          if (locketDelay > 0) locketDelay = Math.max(0, locketDelay - dt);
+          const targetOpen = locketDelay > 0 ? 0 : locketTargetOpen;
+          const targetZoom = 1.02 + locketOpen * 0.32;
+
+          locketZoom += (targetZoom - locketZoom) * Math.min(1, dt * 4.2);
+          locketOpen += (targetOpen - locketOpen) * Math.min(1, dt * 3.8);
+          locketOpen = Math.max(0, Math.min(1, locketOpen));
+
+          locketSwingVel = (locketSwingVel - 0.014 * locketSwing) * 0.945;
+          locketSwing += locketSwingVel;
+
+          const effScale = Math.max(60, scale * locketZoom);
+          const swingX = Math.sin(locketSwing) * effScale * 0.22;
+          const topY = cy - effScale * 0.88;
+          const bailY = cy - effScale * 0.24;
+          const pCenterY = cy + effScale * 0.14;
+
+          ctx.save();
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+
+          // Silver necklace chain links with subtle shimmer
+          const links = 22;
+          const spread = effScale * 0.64;
+          for (let i = 0; i <= links; i++) {
+            const p = i / links;
+            const y = topY + (bailY - topY) * p;
+            const xOff = spread * (1 - p);
+            const sway = swingX * p;
+            const shimmer = 0.5 + 0.5 * Math.sin(t * 5 - i * 0.6);
+            ctx.font = `700 ${(11 + shimmer * 2).toFixed(1)}px Georgia, 'Times New Roman', serif`;
+            ctx.fillStyle = shimmer > 0.75 ? '#ffffff' : '#cbd5e1';
+            ctx.fillText(i % 2 === 0 ? '✦' : '·', cx - xOff + sway, y);
+            ctx.fillText(i % 2 === 0 ? '✦' : '·', cx + xOff + sway, y);
+          }
+
+          // Top clasp & bail ring
+          const bailX = cx + swingX;
+          ctx.save();
+          ctx.strokeStyle = '#e2e8f0';
+          ctx.lineWidth = 2.2;
+          ctx.beginPath();
+          ctx.arc(bailX, bailY - effScale * 0.34, Math.max(7, effScale * 0.065), 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.restore();
+
+          const cols = 42;
+          const rows = 22;
+          const medW = effScale * 0.96;
+          const medH = effScale * 0.86;
+          const cellW = medW / cols;
+          const cellH = medH / rows;
+          const splitOffset = locketOpen * (effScale * 0.52);
+          const fontPx = Math.max(8.5, Math.min(14.5, cellH * 0.98));
+          ctx.font = `700 ${fontPx.toFixed(1)}px Georgia, 'Times New Roman', serif`;
+
+          // Soft silver inner chamber glow when opening
+          if (locketOpen > 0.08) {
+            const chamberW = Math.max(120, splitOffset * 2 + effScale * 0.44);
+            const chamberH = medH * 0.88;
+            const grad = ctx.createRadialGradient(
+              bailX, pCenterY, 8,
+              bailX, pCenterY, Math.max(chamberW, chamberH) * 0.62
+            );
+            grad.addColorStop(0, `rgba(241, 245, 249, ${0.18 * locketOpen})`);
+            grad.addColorStop(0.55, `rgba(148, 163, 184, ${0.14 * locketOpen})`);
+            grad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+            ctx.save();
+            ctx.fillStyle = grad;
+            ctx.fillRect(bailX - chamberW * 0.65, pCenterY - chamberH * 0.6, chamberW * 1.3, chamberH * 1.2);
+            ctx.restore();
+          }
+
+          // Opening locket halves (ASCII + silver/steel metallic rim)
+          for (let r = 0; r < rows; r++) {
+            const ny = ((rows * 0.5 - r) / (rows * 0.5)) * 1.24;
+            for (let c = 0; c < cols; c++) {
+              const nx = ((c - cols * 0.5) / (cols * 0.5)) * 1.34 / (0.96 + (pulse - 1) * 1.4);
+              const eq = heartEq(nx, ny);
+              if (eq > 0.02) continue;
+
+              const isLeft = c < cols * 0.5;
+              const shift = isLeft ? -splitOffset : splitOffset;
+              const border = eq > -0.22;
+              const spine = Math.abs(c - cols * 0.5) <= 0.65;
+              const wave = Math.sin(c * 0.35 + r * 0.25 - t * 4.2);
+
+              let ch = ':';
+              let color = '#94a3b8';
+              if (spine) { ch = '│'; color = '#e2e8f0'; }
+              else if (border) { ch = '#'; color = '#f1f5f9'; }
+              else if (wave > 0.42) { ch = '@'; color = '#ffffff'; }
+              else if (wave > -0.1) { ch = '+'; color = '#cbd5e1'; }
+
+              ctx.fillStyle = color;
+              ctx.fillText(ch, bailX + shift + (c - cols * 0.5 + 0.5) * cellW, pCenterY + (r - rows * 0.5 + 0.5) * cellH);
+            }
+          }
+
+          // Hinge & clasp accents on outer edges of the opened locket
+          const hingeAlpha = 0.45 + 0.55 * locketOpen;
+          ctx.save();
+          ctx.globalAlpha = hingeAlpha;
+          ctx.fillStyle = '#cbd5e1';
+          ctx.fillRect(bailX - splitOffset - medW * 0.5 - 3, pCenterY - 8, 5, 16);
+          ctx.fillRect(bailX + splitOffset + medW * 0.5 - 2, pCenterY - 8, 5, 16);
+          ctx.restore();
+
+          if (locketOpen > 0.14) {
+            const alpha = Math.min(1, (locketOpen - 0.14) / 0.52);
+            ctx.globalAlpha = alpha;
+            for (let i = 0; i < sparkles.length; i++) {
+              const sp = sparkles[i];
+              const ang = sp.angle + t * sp.speed;
+              const px = bailX + Math.cos(ang) * effScale * sp.rx * (0.72 + locketOpen * 0.38);
+              const py = pCenterY + Math.sin(ang) * effScale * sp.ry * (0.72 + locketOpen * 0.38);
+              ctx.fillStyle = sp.color;
+              ctx.font = '700 11px Georgia, "Times New Roman", serif';
+              ctx.fillText(sp.glyph, px, py);
+            }
+
+            const innerGapW = Math.max(170, Math.min(width - 48, (splitOffset * 2 + effScale * 0.56) * 0.94));
+            const auraPulse = 0.85 + 0.25 * Math.sin(t * 3.4);
+            const pixelSize = Math.max(3.6, Math.min(7.4, effScale * 0.028));
+            const engraveX = Math.round(bailX);
+            const engraveY = Math.round(pCenterY - effScale * 0.03);
+
+            // Subtle dark contrast plate behind 8-bit 'hacelee' engraving
+            ctx.save();
+            ctx.globalAlpha = alpha * 0.84;
+            ctx.fillStyle = 'rgba(0, 0, 0, 0.88)';
+            const plateW = Math.min(innerGapW * 0.98, Math.max(196, effScale * 1.12));
+            const plateH = Math.max(42, pixelSize * 10.6);
+            ctx.fillRect(engraveX - plateW * 0.5, engraveY - plateH * 0.5, plateW, plateH);
+            ctx.strokeStyle = 'rgba(226, 232, 240, 0.56)';
+            ctx.lineWidth = 1.2;
+            ctx.strokeRect(engraveX - plateW * 0.5, engraveY - plateH * 0.5, plateW, plateH);
+            ctx.restore();
+
+            ctx.save();
+            ctx.globalAlpha = alpha;
+            drawPixelBitmapText('hacelee', engraveX, engraveY, pixelSize, 1.2, auraPulse, t, plateW * 0.95);
+            ctx.restore();
+
+            // Center the two-line dedication below the engraving without overlapping
+            if (dedicationWrap && dedicationEl) {
+              const rect = dedicationWrap.getBoundingClientRect();
+              const baseCenterY = rect.top + rect.height * 0.5;
+              const minClearY = engraveY + plateH * 0.5 + Math.max(26, rect.height * 0.56);
+              const targetCenterY = Math.max(minClearY, Math.min(height - 46, pCenterY + effScale * 0.42));
+              const deltaY = (targetCenterY - baseCenterY) * alpha;
+              const deltaX = swingX * alpha;
+              const scaleBoost = 0.9 + alpha * 0.1;
+              const fitWidth = Math.max(190, Math.min(width - 36, innerGapW * 1.12));
+
+              dedicationWrap.classList.remove('locket-hidden');
+              dedicationWrap.classList.add('locket-centered');
+              dedicationWrap.style.transform = `translate3d(${deltaX.toFixed(1)}px, ${deltaY.toFixed(1)}px, 0) scale(${scaleBoost.toFixed(3)})`;
+              dedicationEl.style.maxWidth = `${Math.round(fitWidth)}px`;
+              dedicationEl.style.fontSize = `${Math.max(11, Math.min(18.5, effScale * 0.078)).toFixed(1)}px`;
+            }
+          } else {
+            resetDedicationToBottom();
+          }
+          ctx.restore();
+        } catch (_) {
+          resetDedicationToBottom();
+          ctx.restore();
+        }
+      }
+
+      /**
+       * Mode 3: Upright 3D ASCII Tulip with fast-cycling multilingual line above dedication.
+       */
+      function drawMode3Rose(cx, cy, scale, t, dt) {
+        if (!ctx) return;
+        try {
+          buildTulip();
+          const targetYaw = flowerParallaxX * 0.48 + Math.sin(t * 0.45) * 0.14;
+          const targetPitch = -0.10 + flowerParallaxY * 0.26;
+          flowerYaw += (targetYaw - flowerYaw) * Math.min(1, dt * 5.0);
+          flowerPitch += (targetPitch - flowerPitch) * Math.min(1, dt * 5.0);
+
+          const cosY = Math.cos(flowerYaw);
+          const sinY = Math.sin(flowerYaw);
+          const cosP = Math.cos(flowerPitch);
+          const sinP = Math.sin(flowerPitch);
+
+          const rad = Math.max(110, Math.min(width * 0.36, height * 0.39, scale * 0.92));
+          const projected = [];
+
+          for (let i = 0; i < flowerNodes.length; i++) {
+            const n = flowerNodes[i];
+            const x1 = n.x * cosY - n.z * sinY;
+            const z1 = n.x * sinY + n.z * cosY;
+            const y2 = n.y * cosP - z1 * sinP;
+            const z2 = n.y * sinP + z1 * cosP;
+
+            const fov = 2.15;
+            const persp = fov / Math.max(0.65, fov + z2);
+            const sx = cx + x1 * rad * persp;
+            const sy = cy + y2 * rad * persp - rad * 0.04;
+
+            projected.push({ sx, sy, z: z2, persp, ch: n.ch, color: n.color, size: n.size });
+          }
+
+          projected.sort((a, b) => a.z - b.z);
+
+          ctx.save();
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+
+          for (let i = 0; i < projected.length; i++) {
+            const p = projected[i];
+            if (!Number.isFinite(p.sx) || !Number.isFinite(p.sy)) continue;
+            const depthAlpha = Math.max(0.28, Math.min(1, 0.56 + (p.z + 0.65) * 0.48));
+            const pxSize = Math.max(7.5, Math.min(16, p.size * p.persp));
+            ctx.globalAlpha = depthAlpha;
+            ctx.fillStyle = p.color;
+            ctx.font = `700 ${pxSize.toFixed(1)}px Georgia, 'Times New Roman', serif`;
+            ctx.fillText(p.ch, p.sx, p.sy);
+          }
+
+          // Single borderless, centered, fast-cycling multilingual line above dedication
+          const phraseIdx = Math.floor(t * 1.65) % FLOWER_PHRASES.length;
+          const activePhrase = FLOWER_PHRASES[phraseIdx];
+          const lineY = Math.max(54, height - Math.min(148, Math.max(92, height * 0.17)));
+          const pulseAlpha = 0.78 + 0.22 * Math.sin(t * 7.2);
+
+          ctx.globalAlpha = pulseAlpha;
+          ctx.fillStyle = '#fff1f2';
+          ctx.shadowColor = 'rgba(251, 113, 133, 0.72)';
+          ctx.shadowBlur = 14;
+          ctx.font = `700 ${Math.max(12, Math.min(20, width * 0.022)).toFixed(1)}px Georgia, 'Times New Roman', serif`;
+          ctx.fillText(activePhrase, cx, lineY);
+          ctx.restore();
+        } catch (_) {
+          ctx.restore();
+        }
+      }
+
+      function onPointerMove(x, y) {
+        pointer.x = x;
+        pointer.y = y;
+        if (pointer.down) {
+          const dx = x - pointer.lastX;
+          const dy = y - pointer.lastY;
+          if (Math.hypot(dx, dy) > 4) pointer.dragging = true;
+          if (mode === 3) {
+            flowerParallaxX = Math.max(-1, Math.min(1, flowerParallaxX + dx * 0.008));
+            flowerParallaxY = Math.max(-1, Math.min(1, flowerParallaxY + dy * 0.008));
+          }
+          pointer.lastX = x;
+          pointer.lastY = y;
+          return;
+        }
+
+        if (mode === 3) {
+          flowerParallaxX = ((x / Math.max(1, width)) - 0.5) * 1.2;
+          flowerParallaxY = ((y / Math.max(1, height)) - 0.5) * 1.2;
+        }
+
+        if (mode === 0 && hoverLabel && canvas) {
+          const q = hitTestQuadrant(x, y);
+          hoveredQuadrant = q;
+          canvas.style.cursor = q > 0 ? 'pointer' : 'default';
+          if (q > 0) {
+            hoverLabel.textContent = QUADRANT_LABELS[q];
+            hoverLabel.style.left = `${x}px`;
+            hoverLabel.style.top = `${y}px`;
+            hoverLabel.classList.add('visible');
+          } else {
+            hoverLabel.classList.remove('visible');
+          }
+        } else if (hoverLabel) {
+          hoverLabel.classList.remove('visible');
+        }
+      }
+
+      function onPointerDown(x, y, button = 0) {
+        pointer.down = true;
+        pointer.dragging = false;
+        pointer.x = x;
+        pointer.y = y;
+        pointer.lastX = x;
+        pointer.lastY = y;
+        pointer.downAt = performance.now();
+        if (button === 2) {
+          suppressNextClick = true;
+        }
+      }
+
+      function onPointerUp(x, y, button = 0) {
+        const wasClick = !pointer.dragging || (performance.now() - pointer.downAt < 220);
+        pointer.down = false;
+        pointer.dragging = false;
+
+        if (suppressNextClick) {
+          suppressNextClick = false;
+          if (button !== 2) return;
+        }
+        if (!wasClick) return;
+
+        // Right-click cycles forward: 1 -> 2 -> 3 -> 1 (from 0 -> 1)
+        if (button === 2) {
+          const nextMode = mode === 0 ? 1 : (mode % 3) + 1;
+          setMode(nextMode);
+          return;
+        }
+
+        if (mode === 0) {
+          const q = hitTestQuadrant(x, y);
+          if (q > 0) {
+            setMode(1);
+          } else {
+            ripples.push({ x, y, r: 10, maxR: Math.min(width, height) * 0.25, alpha: 0.65, color: '#fb7185' });
+          }
+        } else if (mode === 1) {
+          ripples.push({ x, y, r: 10, maxR: Math.min(width, height) * 0.38, alpha: 0.85, color: '#38bdf8' });
+          setMode(2);
+        } else if (mode === 2) {
+          locketTargetOpen = locketTargetOpen > 0.5 ? 0 : 1;
+          locketDelay = 0;
+          locketSwingVel += (Math.random() - 0.5) * 0.035;
+          setMode(3);
+        } else if (mode === 3) {
+          // Left-click in Mode 3 cycles back to Mode 1
+          ripples.push({ x, y, r: 10, maxR: Math.min(width, height) * 0.3, alpha: 0.75, color: '#fda4af' });
+          setMode(1);
+        }
+      }
+
+      function renderFallback(message) {
+        if (!ctx) return;
+        try {
+          ctx.setTransform(1, 0, 0, 1, 0, 0);
+          ctx.fillStyle = '#000000';
+          ctx.fillRect(0, 0, canvas.width || 1, canvas.height || 1);
+          ctx.fillStyle = '#fda4af';
+          ctx.font = '700 13px Georgia, "Times New Roman", serif';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(message || 'ASCII <3', (canvas.width || 2) * 0.5, (canvas.height || 2) * 0.5);
+        } catch (_) {
+          // Ignore secondary fallback errors
+        }
+      }
+
+      function render(now) {
+        try {
+          if (!canvas || !ctx) return;
+          if (canvas.width < 1 || canvas.height < 1 || width < 1 || height < 1) {
+            resize();
+          }
+          const rawDt = (now - lastTime) / 1000;
+          lastTime = now;
+          const dt = Math.max(0.001, Math.min(0.05, Number.isFinite(rawDt) ? rawDt : 0.016));
+          const t = now * 0.001;
+
+          ctx.save();
+          ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+          ctx.fillStyle = '#000000';
+          ctx.fillRect(0, 0, width, height);
+
+          drawStars(t);
+
+          const { cx, cy, scale } = getHeartBox();
+          const pulse = 1 + 0.024 * Math.sin(t * 3.1);
+
+          if (mode === 0) {
+            drawSideReflections(t);
+            drawMainHeart(cx, cy, t, pulse);
+          } else if (mode === 1) {
+            drawSideReflections(t);
+            drawMode1HeartWave(cx, cy, t, pulse);
+          } else if (mode === 2) {
+            drawMode2Locket(cx, cy, scale, t, pulse, dt);
+          } else if (mode === 3) {
+            drawMode3Rose(cx, cy, scale, t, dt);
+          }
+
+          drawRipples();
+          ctx.restore();
+        } catch (err) {
+          renderFallback('ASCII sahne kurtarıldı');
+        }
+
+        rafId = window.requestAnimationFrame(render);
+      }
+
+      function init() {
+        try {
+          buildTulip();
+          resize();
+          resetDedicationToBottom();
+          if (clickHint) clickHint.classList.toggle('visible', mode === 0);
+          if (navPillsEl) navPillsEl.classList.remove('revealed');
+
+          window.addEventListener('resize', resize);
+
+          pills.forEach((pill) => {
+            pill.addEventListener('click', (e) => {
+              e.stopPropagation();
+              setMode(Number(pill.dataset.mode));
+            });
+          });
+
+          if (canvas) {
+            canvas.addEventListener('pointerdown', (e) => onPointerDown(e.clientX, e.clientY, e.button));
+            canvas.addEventListener('contextmenu', (e) => {
+              e.preventDefault();
+              e.stopPropagation();
+              pointer.down = false;
+              pointer.dragging = false;
+            });
+          }
+
+          window.addEventListener('pointermove', (e) => onPointerMove(e.clientX, e.clientY));
+          window.addEventListener('pointerup', (e) => onPointerUp(e.clientX, e.clientY, e.button));
+          window.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') setMode(0);
+            else if (e.key === '1') setMode(1);
+            else if (e.key === '2') setMode(2);
+            else if (e.key === '3') setMode(3);
+          });
+
+          lastTime = performance.now();
+          if (rafId !== null) window.cancelAnimationFrame(rafId);
+          rafId = window.requestAnimationFrame(render);
+        } catch (err) {
+          renderFallback('Başlatma hatası: ' + (err && err.message ? err.message : 'beklenmeyen hata'));
+        }
+      }
+
+      if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', init);
+      } else {
+        init();
+      }
+    })();
+  </script>
+</body>
+</html>
